@@ -1,0 +1,75 @@
+
+import os
+import random
+import string
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
+TOKEN = os.getenv("BOT_TOKEN")
+CHARS = string.ascii_lowercase + string.digits
+
+def generate(length):
+    return sorted({
+        ''.join(random.choices(CHARS, k=length))
+        for _ in range(500)
+    })
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "أهلاً بك في بوت صانع اليوزرات 🔥\n\n"
+        "/gen3 - توليد ثلاثي\n"
+        "/gen4 - توليد رباعي\n"
+        "/snap - رابط سناب\n"
+        "/tik - رابط تيك توك"
+    )
+
+async def gen(update, context, length):
+    names = generate(length)
+    text = "\n".join(names)
+    with open("usernames.txt", "w") as f:
+        f.write(text)
+
+    await update.message.reply_document(
+        document=open("usernames.txt", "rb"),
+        filename="usernames.txt",
+        caption=f"تم توليد {len(names)} يوزر"
+    )
+
+async def gen3(update, context):
+    await gen(update, context, 3)
+
+async def gen4(update, context):
+    await gen(update, context, 4)
+
+async def snap(update, context):
+    if not context.args:
+        await update.message.reply_text("اكتب /snap username")
+        return
+    name = context.args[0].lstrip("@")
+    await update.message.reply_text(
+        f"https://www.snapchat.com/add/{name}"
+    )
+
+async def tik(update, context):
+    if not context.args:
+        await update.message.reply_text("اكتب /tik username")
+        return
+    name = context.args[0].lstrip("@")
+    await update.message.reply_text(
+        f"https://www.tiktok.com/@{name}"
+    )
+
+def main():
+    if not TOKEN:
+        raise ValueError("BOT_TOKEN غير مضبوط")
+
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("gen3", gen3))
+    app.add_handler(CommandHandler("gen4", gen4))
+    app.add_handler(CommandHandler("snap", snap))
+    app.add_handler(CommandHandler("tik", tik))
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
